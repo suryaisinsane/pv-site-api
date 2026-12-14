@@ -39,3 +39,34 @@ def test_get_clearsky_many_sites(db_session, client, sites):
     clearsky_estimates = [ClearskyEstimate(**x) for x in resp.json()]
 
     assert len(clearsky_estimates) == len(sites)
+
+
+def test_get_clearsky_orientation_zero(db_session, client, sites):
+    site = sites[0]
+    site.latitude = 51.5
+    site.longitude = -0.1
+    site.tilt = 30
+
+    # North-facing site (orientation = 0)
+    site.orientation = 0
+    db_session.commit()
+    res_north = client.get(f"/sites/{site.location_uuid}/clearsky_estimate")
+    assert res_north.status_code == 200
+    est_north = ClearskyEstimate(**res_north.json()).clearsky_estimate
+
+    # South-facing site (orientation = 180)
+    site.orientation = 180
+    db_session.commit()
+    res_south = client.get(f"/sites/{site.location_uuid}/clearsky_estimate")
+    assert res_south.status_code == 200
+    est_south = ClearskyEstimate(**res_south.json()).clearsky_estimate
+
+    # Unset orientation (None) should fall back to 180
+    site.orientation = None
+    db_session.commit()
+    res_default = client.get(f"/sites/{site.location_uuid}/clearsky_estimate")
+    assert res_default.status_code == 200
+    est_default = ClearskyEstimate(**res_default.json()).clearsky_estimate
+
+    assert est_north != est_south
+    assert est_default == est_south

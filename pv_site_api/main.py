@@ -845,7 +845,7 @@ def get_pv_estimate_clearsky_many_sites(
 
         # Using default tilt of 0 and orientation of 180 from defaults of PVSystem
         tilt = site.tilt or 0
-        orientation = site.orientation or 180
+        orientation = 180 if site.orientation is None else site.orientation
 
         # Using default DC overloading factor of 1.3
         module_capacity = site.module_capacity_kw or site.inverter_capacity_kw * 1.3
